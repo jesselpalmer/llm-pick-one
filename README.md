@@ -1,10 +1,32 @@
 # llm-pick-one
 
+[![npm version](https://img.shields.io/npm/v/llm-pick-one)](https://www.npmjs.com/package/llm-pick-one)
+[![Monthly npm downloads](https://img.shields.io/npm/dm/llm-pick-one)](https://www.npmjs.com/package/llm-pick-one)
+[![Verify package on main](https://github.com/jesselpalmer/llm-pick-one/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/jesselpalmer/llm-pick-one/actions/workflows/check.yml)
+[![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 Let an LLM choose from options your application defines.
 
 A JSON schema can limit which IDs the model returns. `llm-pick-one` remembers
 what each ID meant when the request began. Your application decides whether
 it can still act.
+
+## Install
+
+You can try the package from a source checkout, even before a release.
+Run `npm ci` and `npm run example`. The example needs no API key.
+
+To install a [published release](https://www.npmjs.com/package/llm-pick-one)
+in your project, run
+
+```sh
+npm install llm-pick-one
+```
+
+Supports Node.js 22 (22.12 or later), 24 and 26. Includes ES modules,
+CommonJS and TypeScript declarations. No runtime dependencies.
+
+## Why check the original options?
 
 Suppose an editor changes a draft while the model is choosing between saving
 it and sending it for review. The model picks “send for review” on time.
@@ -16,7 +38,7 @@ value. An unknown ID, a refusal, and a timeout each produce a distinct result.
 All attempts share one deadline.
 
 The same pattern works for suggesting a tool or routing a support ticket.
-This TypeScript library has no runtime dependencies. You supply the model provider.
+You supply the model provider.
 
 ## How it fits
 
@@ -41,17 +63,11 @@ checks that the decision is current and the action is permitted and legal.
 
 ## Try it locally
 
-From a source checkout with Node 24.21.0 and npm 11.19.0, run `npm ci` then
-`npm run example`. This builds and packs the library, installs it in a temporary
-consumer and runs a scripted document workflow. No key or model charges are
-involved. Watch the host discard a valid choice after the document changes and
-accept the same ID for a fresh request.
-
-To try the same example in another npm project, install the local archive and
-run the included script from that project's root.
+After installing the package, run the scripted document workflow from
+your project's root. Watch the host discard a valid choice after the
+document changes and accept the same ID for a fresh request.
 
 ```sh
-npm install /path/to/llm-pick-one-0.3.0.tgz
 node node_modules/llm-pick-one/example/run.mjs
 ```
 
@@ -85,8 +101,7 @@ even when the action is still allowed.
 ## Contract
 
 ES modules and CommonJS expose `decide`. TypeScript also exports `Decision<V, F>`,
-`Attempt`, `Readout<F>` and `Result<V, F>`. Tested Node lines are 22 and 24
-(22.23.5 and 24.21.0). Browser support is unverified.
+`Attempt`, `Readout<F>` and `Result<V, F>`. Browser support is unverified.
 
 `decide(input)` returns a promise. It captures the configuration and callbacks
 and copies each ID-to-value binding before dispatch. IDs are distinct nonblank

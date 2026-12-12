@@ -42,6 +42,12 @@
     "check": "npm run typecheck && npm run build:example && npm test && npm run example"
   },
   "description": "Let an LLM choose from options your application defines, with ID validation, bounded retries, and one shared deadline.",
+  "keywords": [
+    "llm",
+    "tool-calling",
+    "structured-outputs",
+    "typescript"
+  ],
   "license": "MIT",
   "author": "Jesse Palmer",
   "repository": {
@@ -49,7 +55,7 @@
     "url": "git+https://github.com/jesselpalmer/llm-pick-one.git"
   },
   "engines": {
-    "node": "^22.23.5 || ^24.21.0"
+    "node": "^22.12.0 || ^24.0.0 || ^26.0.0"
   },
   "packageManager": "npm@11.19.0",
   "devDependencies": {
