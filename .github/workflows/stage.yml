@@ -1,0 +1,82 @@
+name: Stage npm release
+on:
+  workflow_dispatch:
+    inputs:
+      commit_sha:
+        description: Full reviewed main commit SHA from git rev-parse HEAD
+        required: true
+        type: string
+      sha256:
+        description: SHA-256 of the reviewed npm archive for this main commit
+        required: true
+        type: string
+permissions: {}
+
+jobs:
+  verify:
+    if: >-
+      github.repository == 'jesselpalmer/llm-pick-one' &&
+      github.event.repository.visibility == 'public' &&
+      github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Require the reviewed main commit
+        env:
+          REVIEWED_COMMIT: ${{ inputs.commit_sha }}
+        run: |
+          if [[ "$GITHUB_SHA" != "$REVIEWED_COMMIT" ]]; then
+            echo "::error::The dispatched commit differs from the reviewed commit. Recheck main before staging."
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.21.0'
+          package-manager-cache: false
+      - run: npm install --global npm@11.19.0
+      - name: Require an existing npm package and the dispatched commit
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(node -p "require('./package.json').name")" = llm-pick-one
+          test "$(npm view llm-pick-one name --registry=https://registry.npmjs.org)" = llm-pick-one
+      - run: npm ci
+      - run: npm run check
+      - name: Select the tested archive and match the review
+        env:
+          EXPECTED: ${{ inputs.sha256 }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          mv "llm-pick-one-$version.tgz" package.tgz
+          test "$(sha256sum package.tgz | cut -d ' ' -f 1)" = "$EXPECTED"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm-archive
+          path: package.tgz
+          if-no-files-found: error
+          retention-days: 1
+
+  stage:
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.21.0'
+          package-manager-cache: false
+      - run: npm install --global npm@11.19.0 --ignore-scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm-archive
+      - name: Recheck the digest and submit for npm approval
+        env:
+          EXPECTED: ${{ inputs.sha256 }}
+        run: |
+          test "$(sha256sum package.tgz | cut -d ' ' -f 1)" = "$EXPECTED"
+          npm stage publish ./package.tgz --ignore-scripts --access public --registry=https://registry.npmjs.org
